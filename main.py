@@ -664,7 +664,7 @@ def build_whatsapp_message(name, phone, designation_hq, insp_date_str, sections,
     """Build a WhatsApp-formatted Safety Inspection Report matching the S.A.R.A.L template.
 
     sections: list of (type_of_inspection, location, deficiencies) tuples, where
-              deficiencies is a list of (deficiency_text, action_by, remarks) tuples.
+              deficiencies is a list of (deficiency_text, action_by) tuples.
     """
     lines = [
         "_Solapur Division • Central Railway_",
@@ -691,6 +691,8 @@ def build_whatsapp_message(name, phone, designation_hq, insp_date_str, sections,
     lines.append(f"*Total Inspections:* {len(sections)}")
     lines.append("_Auto-generated via Safety Inspection App_")
     lines.append("Safety Department • Solapur Division")
+
+
     return "\n".join(lines)
 
 
