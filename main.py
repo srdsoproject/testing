@@ -66,9 +66,6 @@ st.set_page_config(
 
 TIMESTAMP_COL_NAME = "Timestamp of Compliance"
 
-# ---- External Safety Inspection form ----
-SAFETY_FORM_URL = "https://safetyinspectionform.netlify.app/"
-
 # ---- "Inspections" sheet config (used by the WhatsApp report generator tab) ----
 _gs_secrets = st.secrets.get("google_sheets", {})
 INSPECTIONS_SHEET_ID = _gs_secrets.get("ins_sheet_id")
@@ -372,7 +369,6 @@ DEFAULT_SESSION_STATE = {
     "user": lambda: None,
     "df": lambda: None,
     "feedback_submitting": lambda: False,
-    "_default_tab_applied": lambda: False,  # used to open "View Records" once after login
 }
 for _key, _default_factory in DEFAULT_SESSION_STATE.items():
     if _key not in st.session_state:
@@ -511,7 +507,6 @@ if not st.session_state.logged_in:
                 user = login(email, password)
                 if user:
                     st.session_state.logged_in = True
-                    st.session_state["_default_tab_applied"] = False  # open View Records after login
                     st.session_state.user = user
                     st.session_state.captcha_fail_count = 0
                     new_captcha()  # burn this CAPTCHA so it can't be replayed
@@ -726,7 +721,6 @@ st.sidebar.markdown(f"📧 {st.session_state.user['email']}")
 if st.sidebar.button("🚪 Logout", use_container_width=True):
     st.session_state.logged_in = False
     st.session_state.user = None
-    st.session_state["_default_tab_applied"] = False  # next login opens View Records again
     st.rerun()
 
 # =========================================================================
@@ -952,7 +946,7 @@ SUBHEAD_LIST = {
 INSPECTION_BY_LIST = [""] + ["HQ OFFICER CCE/CR", 'DRM/SUR', 'ADRM', 'Sr.DSO', 'Sr.DOM', 'Sr.DEN/S', 'Sr.DEN/C', 'Sr.DEN/Co', 'Sr.DSTE',
                               'Sr.DEE/TRD', 'Sr.DEE/G', 'Sr.DEE/TRO', 'Sr.DME', 'Sr.DCM', 'Sr.DPO', 'Sr.DFM', 'Sr.DMM', 'DSC',
                               'DME', 'DEE/TRD', 'DFM', 'DSTE/HQ', 'DSTE/KLBG', 'ADEN/T/SUR', 'ADEN/W/SUR', 'ADEN/KWV',
-                              'ADEN/PVR', 'ADEN/LUR', 'ADEN/KLBG', 'ADSTE/SUR', 'ADSTE/I/KWV', 'ADSTE/II/KWV', 'ADSTE/KLBG', 'DSTE/SUR',
+                              'ADEN/PVR', 'ADEN/LUR', 'ADEN/KLBG', 'ADSTE/SUR', 'ADSTE/I/KWV', 'ADSTE/II/KWV', 'ADSTE/KLBG', 'DSTE/SUR'
                               'ADME/SUR', 'AOM/GD', 'AOM/GEN', 'ACM/Cog', 'ACM/T&C', 'ACM/GD', 'APO/GEN', 'APO/WEL',
                               'ADFM/I', 'ADFM/II', 'ASC', 'ADSO/SUR', "ADME/WADI", 'DEN/TRACK', 'SAFETY TEAM']
 
@@ -1470,86 +1464,12 @@ if st.session_state.df is None:
 # =========================================================================
 # MAIN TABS
 # =========================================================================
-TAB_SAFETY = "🛡️ Safety Inspection"
-TAB_VIEW = "📝 View Records"
-TAB_ANALYTICS = "📊 Analytics"
-TAB_INSPECTIONS = "📨 Inspections"
-TAB_NEW = "🆕 New Features"
-
-_tab_labels = [TAB_SAFETY, TAB_VIEW, TAB_ANALYTICS, TAB_INSPECTIONS, TAB_NEW]
-
-# Safety Inspection is the first (leftmost) tab, but "View Records" must be the
-# tab that is open after login, because that is where users do most of their work.
-try:
-    # Newer Streamlit versions support choosing the default tab directly
-    tab_safety, tab_view, tab_analytics, tab_insp, tab_new = st.tabs(
-        _tab_labels, default=TAB_VIEW
-    )
-except TypeError:
-    # Older Streamlit: no `default` argument -> create tabs normally and
-    # auto-click "View Records" once per login using a tiny JS snippet.
-    tab_safety, tab_view, tab_analytics, tab_insp, tab_new = st.tabs(_tab_labels)
-    if not st.session_state.get("_default_tab_applied", False):
-        st.session_state["_default_tab_applied"] = True
-        import streamlit.components.v1 as components
-        components.html(
-            """
-            <script>
-            (function() {
-                let tries = 0;
-                const timer = setInterval(function() {
-                    tries++;
-                    const doc = window.parent.document;
-                    const tabs = doc.querySelectorAll('button[data-baseweb="tab"]');
-                    for (const t of tabs) {
-                        if (t.innerText.includes("View Records")) {
-                            t.click();
-                            clearInterval(timer);
-                            return;
-                        }
-                    }
-                    if (tries > 40) clearInterval(timer);
-                }, 150);
-            })();
-            </script>
-            """,
-            height=0,
-        )
-
-# ---- 🛡️ Safety Inspection (external form) ----
-with tab_safety:
-    st.markdown("### 🛡️ Safety Inspection Form")
-    st.caption("Submit your safety inspection details using the official form.")
-
-    if hasattr(st, "link_button"):
-        st.link_button("📝 Open Safety Inspection Form", SAFETY_FORM_URL,
-                       use_container_width=True, type="primary")
-    else:
-        st.markdown(
-            f'<a href="{SAFETY_FORM_URL}" target="_blank" rel="noopener noreferrer">'
-            f'<button style="width:100%;min-height:44px;background-color:#1565c0;color:white;'
-            f'border:none;border-radius:10px;font-weight:600;">📝 Open Safety Inspection Form</button></a>',
-            unsafe_allow_html=True,
-        )
-
-    with st.expander("📄 Or fill the form right here", expanded=False):
-        import streamlit.components.v1 as components
-        components.iframe(SAFETY_FORM_URL, height=800, scrolling=True)
-        st.caption(
-            "If the form does not appear above (some sites block embedding), "
-            "use the **Open Safety Inspection Form** button."
-        )
-
-# ---- 🆕 New Features (Smart Analysis + Ask SARAL live inside this tab) ----
-with tab_new:
-    st.markdown("### 🆕 New Features")
-    st.info("Try the newly added tools below: **Smart Analysis** and **Ask SARAL**.")
-    sub_smart, sub_ask = st.tabs(["💡 Smart Analysis", "🤖 Ask SARAL"])
+tabs = st.tabs(["📝 View Records", "📊 Analytics", "📨 Inspections", " 💡Smart Analysis", "🤖 Ask SARAL"])
 
 # ---- Ask SARAL (AI chatbot) ----
 # Kept ABOVE the other tabs on purpose: the other tabs call st.stop() in some
 # situations, and any code placed after them would never run.
-with sub_ask:
+with tabs[4]:
     try:
         from saral_chatbot import render_saral_chatbot, add_status
         _chat_src = st.session_state.df
@@ -1564,7 +1484,7 @@ with sub_ask:
     except Exception as _e:
         st.error(f"Ask SARAL could not start: {type(_e).__name__}: {_e}")
 
-with tab_view:
+with tabs[0]:
     df = st.session_state.df
     if df is None or df.empty:
         st.warning("No data available. Please check Google Sheets connection or refresh.")
@@ -1957,7 +1877,7 @@ with col2:
 # =========================================================================
 # ANALYTICS TAB
 # =========================================================================
-with tab_analytics:
+with tabs[1]:
     st.markdown("### Total Deficiencies Trend (Bar + Trend Line)")
     df = st.session_state.df.copy()
 
@@ -2157,7 +2077,7 @@ with tab_analytics:
 # =========================================================================
 # INSPECTIONS TAB — WhatsApp report generator
 # =========================================================================
-with tab_insp:
+with tabs[2]:
     st.markdown("### 📨 Safety Inspection Report")
     st.caption(
         "Safety Inspections by inspecting officials:"
@@ -2290,7 +2210,7 @@ with tab_insp:
                                     key=f"insp_dl_{g_name}_{g_phone}_{g_date}",
                                 )
 
-with sub_smart:
+with tabs[3]:
    
     # ---------------------------------------------------------------------------
     # Import unified dashboard module (same folder or on PYTHONPATH)
