@@ -1464,11 +1464,33 @@ if st.session_state.df is None:
 # =========================================================================
 # MAIN TABS
 # =========================================================================
-tabs = st.tabs(["📝 View Records", "📊 Analytics", "📨 Inspections", " 💡Smart Analysis", "🤖 Ask SARAL"])
+tabs = st.tabs(["🛡️ Safety Inspection", 📝 View Records", "📊 Analytics", "📨 Inspections", " 💡Smart Analysis", "🤖 Ask SARAL"])
 
 # ---- Ask SARAL (AI chatbot) ----
 # Kept ABOVE the other tabs on purpose: the other tabs call st.stop() in some
 # situations, and any code placed after them would never run.
+with tab_safety:
+    st.markdown("### 🛡️ Safety Inspection Form")
+    st.caption("Submit your safety inspection details using the official form.")
+
+    if hasattr(st, "link_button"):
+        st.link_button("📝 Open Safety Inspection Form", SAFETY_FORM_URL,
+                       use_container_width=True, type="primary")
+    else:
+        st.markdown(
+            f'<a href="{SAFETY_FORM_URL}" target="_blank" rel="noopener noreferrer">'
+            f'<button style="width:100%;min-height:44px;background-color:#1565c0;color:white;'
+            f'border:none;border-radius:10px;font-weight:600;">📝 Open Safety Inspection Form</button></a>',
+            unsafe_allow_html=True,
+        )
+
+    with st.expander("📄 Or fill the form right here", expanded=False):
+        import streamlit.components.v1 as components
+        components.iframe(SAFETY_FORM_URL, height=800, scrolling=True)
+        st.caption(
+            "If the form does not appear above (some sites block embedding), "
+            "use the **Open Safety Inspection Form** button."
+        )
 with tabs[4]:
     try:
         from saral_chatbot import render_saral_chatbot, add_status
