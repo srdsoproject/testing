@@ -1464,7 +1464,7 @@ if st.session_state.df is None:
 # =========================================================================
 # MAIN TABS
 # =========================================================================
-tabs = st.tabs(["🛡️ Safety Inspection", 📝 View Records", "📊 Analytics", "📨 Inspections", " 💡Smart Analysis", "🤖 Ask SARAL"])
+tabs = st.tabs(["🛡️ Safety Inspection", "📝 View Records", "📊 Analytics", "📨 Inspections", " 💡Smart Analysis", "🤖 Ask SARAL"])
 
 # ---- Ask SARAL (AI chatbot) ----
 # Kept ABOVE the other tabs on purpose: the other tabs call st.stop() in some
