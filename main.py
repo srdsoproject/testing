@@ -1464,11 +1464,54 @@ if st.session_state.df is None:
 # =========================================================================
 # MAIN TABS
 # =========================================================================
-tabs = st.tabs(["🛡️ Safety Inspection", "📝 View Records", "📊 Analytics", "📨 Inspections", " 💡Smart Analysis", "🤖 Ask SARAL"])
+SAFETY_FORM_URL = "https://safetyinspectionform.netlify.app/"
 
-# ---- Ask SARAL (AI chatbot) ----
-# Kept ABOVE the other tabs on purpose: the other tabs call st.stop() in some
-# situations, and any code placed after them would never run.
+TAB_SAFETY = "🛡️ Safety Inspection"
+TAB_VIEW = "📝 View Records"
+TAB_ANALYTICS = "📊 Analytics"
+TAB_INSPECTIONS = "📨 Inspections"
+TAB_NEW = "🆕 New Features"
+
+_tab_labels = [TAB_SAFETY, TAB_VIEW, TAB_ANALYTICS, TAB_INSPECTIONS, TAB_NEW]
+
+# Safety Inspection is first (leftmost), but "View Records" must be the tab
+# that is open after login, because that is where users do most of their work.
+try:
+    # Newer Streamlit versions support choosing the default tab directly
+    tab_safety, tab_view, tab_analytics, tab_insp, tab_new = st.tabs(
+        _tab_labels, default=TAB_VIEW
+    )
+except TypeError:
+    # Older Streamlit: no `default` argument -> create tabs normally and
+    # auto-click "View Records" once per login using a tiny JS snippet.
+    tab_safety, tab_view, tab_analytics, tab_insp, tab_new = st.tabs(_tab_labels)
+    if not st.session_state.get("_default_tab_applied", False):
+        st.session_state["_default_tab_applied"] = True
+        import streamlit.components.v1 as components
+        components.html(
+            f"""
+            <script>
+            (function() {{
+                let tries = 0;
+                const timer = setInterval(function() {{
+                    tries++;
+                    const doc = window.parent.document;
+                    const tabs = doc.querySelectorAll('button[data-baseweb="tab"]');
+                    for (const t of tabs) {{
+                        if (t.innerText.includes("View Records")) {{
+                            t.click();
+                            clearInterval(timer);
+                            return;
+                        }}
+                    }}
+                    if (tries > 40) clearInterval(timer);
+                }}, 150);
+            }})();
+            </script>
+            """,
+            height=0,
+        )
+
 with tab_safety:
     st.markdown("### 🛡️ Safety Inspection Form")
     st.caption("Submit your safety inspection details using the official form.")
@@ -1506,7 +1549,7 @@ with tabs[4]:
     except Exception as _e:
         st.error(f"Ask SARAL could not start: {type(_e).__name__}: {_e}")
 
-with tabs[0]:
+with tab_view:
     df = st.session_state.df
     if df is None or df.empty:
         st.warning("No data available. Please check Google Sheets connection or refresh.")
@@ -1899,7 +1942,7 @@ with col2:
 # =========================================================================
 # ANALYTICS TAB
 # =========================================================================
-with tabs[1]:
+with tab_analytics:
     st.markdown("### Total Deficiencies Trend (Bar + Trend Line)")
     df = st.session_state.df.copy()
 
@@ -2099,7 +2142,7 @@ with tabs[1]:
 # =========================================================================
 # INSPECTIONS TAB — WhatsApp report generator
 # =========================================================================
-with tabs[2]:
+with tab_insp:
     st.markdown("### 📨 Safety Inspection Report")
     st.caption(
         "Safety Inspections by inspecting officials:"
@@ -2232,7 +2275,7 @@ with tabs[2]:
                                     key=f"insp_dl_{g_name}_{g_phone}_{g_date}",
                                 )
 
-with tabs[3]:
+with sub_smart:
    
     # ---------------------------------------------------------------------------
     # Import unified dashboard module (same folder or on PYTHONPATH)
