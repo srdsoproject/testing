@@ -677,10 +677,9 @@ def build_whatsapp_message(name, phone, designation_hq, insp_date_str, sections,
         lines.append(f"*{i}. {str(sec_type).strip().upper()}*")
         lines.append(str(sec_location).strip())
         lines.append("*Deficiencies:*")
-        for j, (defect_text, action_by, remarks) in enumerate(deficiencies, start=1):
+        for j, (defect_text, action_by) in enumerate(deficiencies, start=1):
             lines.append(f"{j}. {defect_text}")
-            if remarks:
-                lines.append(f"*{remarks}*")
+            lines.append(f"   Action By: {action_by if str(action_by).strip() else 'Not Assigned'}")
 
     lines.append("Photos: 0")
     lines.append(f"*Division:* Solapur • {phone or 'N/A'}")
