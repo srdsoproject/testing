@@ -2071,7 +2071,9 @@ with tab_analytics:
 # =========================================================================
 with tab_insp:
     st.markdown("### 📨 Safety Inspection Report")
-    st.caption("Safety Inspections by inspecting officials:")
+    st.caption(
+        "Safety Inspections by inspecting officials:"
+    )
 
     refresh_col, _sp = st.columns([1, 5])
     with refresh_col:
@@ -2149,10 +2151,11 @@ with tab_insp:
                         designation_series = designation_series[designation_series.str.strip() != ""]
                         designation_hq = designation_series.iloc[0] if not designation_series.empty else ""
 
+                        # Sub-group into individual numbered inspections (Type + Location)
                         sections = []
                         for (sec_type, sec_location), sec_rows in sub.groupby(["Type", "Location"], sort=False):
                             deficiencies = [
-                                (str(row["Deficiency"]).strip(), str(row["ActionBy"]).strip(), str(row["Remarks"]).strip())
+                                (str(row["Deficiency"]).strip(), str(row["ActionBy"]).strip())
                                 for _, row in sec_rows.iterrows()
                                 if str(row["Deficiency"]).strip()
                             ]
@@ -2178,6 +2181,8 @@ with tab_insp:
 
                             b1, b2 = st.columns(2)
                             with b1:
+                                # No phone number in the link — this opens WhatsApp's own
+                                # share screen and lets the user pick the contact/group manually.
                                 wa_url = f"https://wa.me/?text={quote(message)}"
                                 st.markdown(
                                     f'<a href="{wa_url}" target="_blank" rel="noopener noreferrer">'
