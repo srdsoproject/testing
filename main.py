@@ -2291,7 +2291,7 @@ def render_smart_analysis() -> None:
 
     def apply_report_period(start: date, end: date) -> None:
         months = sorted(set(
-            pd.date_range(start=start, end=end, freq="D").month.tolist()
+        pd.date_range(start=start, end=end, freq="D").month.tolist()
         ))
         if not months:
             months = [start.month]
@@ -2299,7 +2299,8 @@ def render_smart_analysis() -> None:
             pd.date_range(start=start, end=end, freq="D").year.tolist()
         ))
         year = years[-1] if years else start.year
-
+        short_year = f"{year % 100:02d}"
+    
         rs.REPORT_MONTHS = months
         rs.REPORT_YEAR = year
         names = {
@@ -2307,12 +2308,12 @@ def render_smart_analysis() -> None:
             5: "May", 6: "Jun", 7: "Jul", 8: "Aug",
             9: "Sept", 10: "Oct", 11: "Nov", 12: "Dec",
         }
-        rs.MONTH_LABELS = {m: f"{names[m]}-{year}" for m in range(1, 13)}
+        rs.MONTH_LABELS = {m: f"{names[m]}-{short_year}" for m in range(1, 13)}
         rs.PERIOD_TITLE = ""
         rs.SECTION_PERIOD = ""
-        rs.DATA_AS_ON = end.strftime("%d %B %Y").upper()
+        rs.DATA_AS_ON = end.strftime(f"%d %B {short_year}").upper()
         rs.PERIOD_TEXT = (
-            f"PERFORMANCE PERIOD: {start.strftime('%d %b %Y')} to {end.strftime('%d %b %Y')}"
+            f"PERFORMANCE PERIOD: {start.strftime(f'%d %b {short_year}')} to {end.strftime(f'%d %b {short_year}')}"
         )
 
     def write_temp_excel(df: pd.DataFrame) -> Path:
