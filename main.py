@@ -2303,9 +2303,9 @@ def render_smart_analysis() -> None:
         rs.REPORT_MONTHS = months
         rs.REPORT_YEAR = year
         names = {
-            1: "January", 2: "February", 3: "March", 4: "April",
-            5: "May", 6: "June", 7: "July", 8: "August",
-            9: "September", 10: "October", 11: "Nov", 12: "December",
+            1: "Jan", 2: "Feb", 3: "Mar", 4: "Apr",
+            5: "May", 6: "Jun", 7: "Jul", 8: "Aug",
+            9: "Sept", 10: "Oct", 11: "Nov", 12: "Dec",
         }
         rs.MONTH_LABELS = {m: f"{names[m]}-{year}" for m in range(1, 13)}
         rs.PERIOD_TITLE = ""
