@@ -1196,6 +1196,15 @@ def apply_common_filters(df: pd.DataFrame, prefix: str = "") -> pd.DataFrame:
 # =========================================================================
 # HELPERS — Excel export (called ONLY on button click)
 # =========================================================================
+def _supports_lazy_download() -> bool:
+    try:
+        parts = tuple(int(p) for p in st.__version__.split(".")[:2])
+        return parts >= (1, 43)
+    except Exception:
+        return False
+
+
+@st.cache_data(max_entries=4, show_spinner=False)
 def build_excel_export(export_df: pd.DataFrame, sheet_name: str) -> bytes:
     buf = BytesIO()
     with pd.ExcelWriter(buf, engine="openpyxl") as writer:
@@ -1237,7 +1246,6 @@ def build_excel_export(export_df: pd.DataFrame, sheet_name: str) -> bytes:
                         cell.font = green_font
 
     return buf.getvalue()
-
 
 # =========================================================================
 # HELPERS — pie-chart breakdown (lazy matplotlib import)
@@ -1552,56 +1560,41 @@ elif active_tab == TAB_VIEW:
                 caption.append(f"Sub Head Filter: {', '.join(st.session_state.view_sub_filter)}")
             render_pie_breakdown(filtered, "Sub Head", "Sub Head Breakdown", caption)
 
-        # ---- On-demand Excel export (0 ms cost during normal filtering) ----
-        if not filtered.empty:
-            if st.button("📥 Prepare Filtered Records Excel", key="prep_filtered_xlsx", use_container_width=True):
-                export_df = filtered[[
-                    "Date of Inspection", "Type of Inspection", "Location", "Head", "Sub Head",
-                    "Deficiencies Noted", "Inspection By", "Action By", "Feedback", "User Feedback/Remark",
-                    "Status", TIMESTAMP_COL_NAME,
-                ]].copy()
-                export_df["Date of Inspection"] = export_df["Date of Inspection"].dt.date
-                st.session_state["_filtered_xlsx_bytes"] = build_excel_export(export_df, "Filtered Records")
-            if st.session_state.get("_filtered_xlsx_bytes"):
+       # ---- Direct 1-click Excel download (only button, below table) ----
+                export_cols = [c for c in valid_cols if c not in ["_original_sheet_index", "_sheet_row"]]
+                if "Status" in edited_df.columns and "Status" not in export_cols:
+                    export_cols = export_cols + ["Status"]
+
+                def _make_records_excel() -> bytes:
+                    export_edited_df = edited_df[export_cols].copy()
+                    if "Status" in export_edited_df.columns:
+                        export_edited_df["Status"] = export_edited_df["Status"].map(strip_status_emoji)
+                    if "Date of Inspection" in export_edited_df.columns:
+                        export_edited_df["Date of Inspection"] = pd.to_datetime(
+                            export_edited_df["Date of Inspection"], errors="coerce"
+                        ).dt.date
+                    return build_excel_export(export_edited_df, "Inspection Records")
+
                 st.download_button(
-                    "⬇️ Download Filtered Records (.xlsx)",
-                    data=st.session_state["_filtered_xlsx_bytes"],
-                    file_name="filtered_records.xlsx",
+                    label="📥 Download Records (Excel)",
+                    data=_make_records_excel if _supports_lazy_download() else _make_records_excel(),
+                    file_name=f"inspection_records_{pd.Timestamp.now().strftime('%Y%m%d_%H%M%S')}.xlsx",
                     mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                     use_container_width=True,
-                    key="dl_filtered_xlsx",
+                    key="dl_edited_xlsx",
                 )
 
-        # ---------- EDITOR ----------
-        if not filtered.empty:
-            display_cols = [
-                "Date of Inspection", "Type of Inspection", "Head", "Sub Head", "Location",
-                "Deficiencies Noted", "Inspection By", "Action By", "Feedback",
-                "User Feedback/Remark", TIMESTAMP_COL_NAME,
-            ]
-            valid_cols = [col for col in display_cols if col in filtered.columns]
+                # ---- Action Buttons ----
+                b1, b2 = st.columns(2)
+                submitted = b1.button("✅ Submit Feedback", use_container_width=True)
+                refresh_clicked = b2.button("🔄 Refresh Data", use_container_width=True)
 
-            if not valid_cols:
-                st.error("⚠️ No valid columns found in the DataFrame.")
-            elif "Deficiencies Noted" not in valid_cols:
-                st.error("⚠️ 'Deficiencies Noted' column is required for search functionality.")
-            else:
-                editable_filtered = filtered.copy()
-                editable_filtered["_original_sheet_index"] = editable_filtered.index
-
-                editable_df = editable_filtered[valid_cols + ["Status", "_original_sheet_index", "_sheet_row"]].copy()
-                if "Date of Inspection" in editable_df.columns:
-                    editable_df["Date of Inspection"] = editable_df["Date of Inspection"].dt.date
-
-                # Reuse precomputed Status (no redundant classify_feedback loop)
-                if "User Feedback/Remark" in editable_df.columns:
-                    cols_order = list(editable_df.columns)
-                    cols_order.remove("Status")
-                    insert_pos = cols_order.index("User Feedback/Remark") + 1
-                    cols_order.insert(insert_pos, "Status")
-                    editable_df = editable_df[cols_order]
-                    editable_df["Status"] = editable_df["Status"].map(color_text_status)
-
+                if refresh_clicked:
+                    with st.spinner("🔄 Refreshing data from Google Sheets..."):
+                        load_data.clear()
+                        st.session_state.df = load_data().copy()
+                    st.success("✅ Data refreshed successfully!")
+                    st.rerun()
                 # ---- Global Search ----
                 st.markdown("#### 🔍 Search and Filter")
                 search_text = st.text_input("Search All Columns (case-insensitive)", "").strip().lower()
