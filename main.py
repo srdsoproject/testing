@@ -1711,20 +1711,20 @@ elif active_tab == TAB_VIEW:
 
                 # ---- On-demand export of edited grid ----
                 if st.button("📥 Prepare Edited Records Excel", key="prep_edited_xlsx", use_container_width=True):
-                    export_cols = [c for c in valid_cols if c not in ["_original_sheet_index", "_sheet_row"]]
-                    export_edited_df = edited_df[export_cols].copy()
-                    export_edited_df["Status"] = edited_df["Status"].map(strip_status_emoji)
-                    export_edited_df["Date of Inspection"] = pd.to_datetime(export_edited_df["Date of Inspection"], errors="coerce").dt.date
-                    st.session_state["_edited_xlsx_bytes"] = build_excel_export(export_edited_df, "Edited Records")
+                        export_cols = [c for c in valid_cols if c not in ["_original_sheet_index", "_sheet_row"]]
+                        export_edited_df = edited_df[export_cols].copy()
+                        export_edited_df["Status"] = edited_df["Status"].map(strip_status_emoji)
+                        export_edited_df["Date of Inspection"] = pd.to_datetime(export_edited_df["Date of Inspection"], errors="coerce").dt.date
+                        st.session_state["_edited_xlsx_bytes"] = build_excel_export(export_edited_df, "Edited Records")
                 if st.session_state.get("_edited_xlsx_bytes"):
-                    st.download_button(
-                        label="⬇️ Download Edited Records (.xlsx)",
-                        data=st.session_state["_edited_xlsx_bytes"],
-                        file_name=f"edited_records_{pd.Timestamp.now().strftime('%Y%m%d_%H%M%S')}.xlsx",
-                        mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                        use_container_width=True,
-                        key="dl_edited_xlsx",
-                    )
+                        st.download_button(
+                            label="⬇️ Download Edited Records (.xlsx)",
+                            data=st.session_state["_edited_xlsx_bytes"],
+                            file_name=f"edited_records_{pd.Timestamp.now().strftime('%Y%m%d_%H%M%S')}.xlsx",
+                            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                            use_container_width=True,
+                            key="dl_edited_xlsx",
+                        )
 
                 # ---- Action Buttons ----
                 b1, b2 = st.columns(2)
