@@ -1653,6 +1653,7 @@ elif active_tab == TAB_VIEW:
                         st.info(f"Applied column filters → {len(editable_df)} rows remaining.")
 
                 # ---- AgGrid with pagination so large results never freeze the browser ----
+                # ---- AgGrid (single continuous scroll, virtualized for speed) ----
                 gb = GridOptionsBuilder.from_dataframe(editable_df)
                 gb.configure_default_column(
                     editable=False,
@@ -1693,17 +1694,17 @@ elif active_tab == TAB_VIEW:
 
                 gb.configure_column("_original_sheet_index", hide=True)
                 gb.configure_column("_sheet_row", hide=True)
-                gb.configure_pagination(paginationAutoPageSize=False, paginationPageSize=50)
                 gb.configure_grid_options(
                     singleClickEdit=True,
                     suppressHorizontalScroll=False,
                     enableCellTextSelection=False,
                     ensureDomOrder=True,
+                    rowBuffer=10,  # renders only visible rows + 10 buffer while scrolling
                 )
                 grid_options = gb.build()
 
                 st.markdown("#### 🚈 Inspection Details")
-                st.caption("Type your compliance in 'User Feedback/Remark' column. Showing 50 rows per page for smooth scrolling.")
+                st.caption("Type your compliance in 'User Feedback/Remark' column. Use column headers to sort.")
                 grid_response = AgGrid(
                     editable_df,
                     gridOptions=grid_options,
