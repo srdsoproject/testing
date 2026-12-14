@@ -1560,41 +1560,36 @@ elif active_tab == TAB_VIEW:
                 caption.append(f"Sub Head Filter: {', '.join(st.session_state.view_sub_filter)}")
             render_pie_breakdown(filtered, "Sub Head", "Sub Head Breakdown", caption)
 
-       # ---- Direct 1-click Excel download (only button, below table) ----
-            export_cols = [c for c in valid_cols if c not in ["_original_sheet_index", "_sheet_row"]]
-            if "Status" in edited_df.columns and "Status" not in export_cols:
-                export_cols = export_cols + ["Status"]
+        # ---------- EDITOR ----------
+        if not filtered.empty:
+            display_cols = [
+                "Date of Inspection", "Type of Inspection", "Head", "Sub Head", "Location",
+                "Deficiencies Noted", "Inspection By", "Action By", "Feedback",
+                "User Feedback/Remark", TIMESTAMP_COL_NAME,
+            ]
+            valid_cols = [col for col in display_cols if col in filtered.columns]
 
-            def _make_records_excel() -> bytes:
-                export_edited_df = edited_df[export_cols].copy()
-                if "Status" in export_edited_df.columns:
-                    export_edited_df["Status"] = export_edited_df["Status"].map(strip_status_emoji)
-                if "Date of Inspection" in export_edited_df.columns:
-                    export_edited_df["Date of Inspection"] = pd.to_datetime(
-                        export_edited_df["Date of Inspection"], errors="coerce"
-                    ).dt.date
-                return build_excel_export(export_edited_df, "Inspection Records")
+            if not valid_cols:
+                st.error("⚠️ No valid columns found in the DataFrame.")
+            elif "Deficiencies Noted" not in valid_cols:
+                st.error("⚠️ 'Deficiencies Noted' column is required for search functionality.")
+            else:
+                editable_filtered = filtered.copy()
+                editable_filtered["_original_sheet_index"] = editable_filtered.index
 
-            st.download_button(
-                label="📥 Download Records (Excel)",
-                data=_make_records_excel if _supports_lazy_download() else _make_records_excel(),
-                file_name=f"inspection_records_{pd.Timestamp.now().strftime('%Y%m%d_%H%M%S')}.xlsx",
-                mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                use_container_width=True,
-                key="dl_edited_xlsx",
-            )
+                editable_df = editable_filtered[valid_cols + ["Status", "_original_sheet_index", "_sheet_row"]].copy()
+                if "Date of Inspection" in editable_df.columns:
+                    editable_df["Date of Inspection"] = editable_df["Date of Inspection"].dt.date
 
-            # ---- Action Buttons ----
-            b1, b2 = st.columns(2)
-            submitted = b1.button("✅ Submit Feedback", use_container_width=True)
-            refresh_clicked = b2.button("🔄 Refresh Data", use_container_width=True)
+                # Reuse precomputed Status (no redundant classify_feedback loop)
+                if "User Feedback/Remark" in editable_df.columns:
+                    cols_order = list(editable_df.columns)
+                    cols_order.remove("Status")
+                    insert_pos = cols_order.index("User Feedback/Remark") + 1
+                    cols_order.insert(insert_pos, "Status")
+                    editable_df = editable_df[cols_order]
+                    editable_df["Status"] = editable_df["Status"].map(color_text_status)
 
-            if refresh_clicked:
-                with st.spinner("🔄 Refreshing data from Google Sheets..."):
-                    load_data.clear()
-                    st.session_state.df = load_data().copy()
-                st.success("✅ Data refreshed successfully!")
-                st.rerun()
                 # ---- Global Search ----
                 st.markdown("#### 🔍 Search and Filter")
                 search_text = st.text_input("Search All Columns (case-insensitive)", "").strip().lower()
@@ -1707,24 +1702,29 @@ elif active_tab == TAB_VIEW:
                     fit_columns_on_grid_load=True,
                     theme="streamlit",
                 )
-                edited_df = pd.DataFrame(grid_response["data"])
+               # ---- Direct 1-click Excel download (only button, below table) ----
+                export_cols = [c for c in valid_cols if c not in ["_original_sheet_index", "_sheet_row"]]
+                if "Status" in edited_df.columns and "Status" not in export_cols:
+                    export_cols = export_cols + ["Status"]
 
-                # ---- On-demand export of edited grid ----
-                if st.button("📥 Prepare Edited Records Excel", key="prep_edited_xlsx", use_container_width=True):
-                        export_cols = [c for c in valid_cols if c not in ["_original_sheet_index", "_sheet_row"]]
-                        export_edited_df = edited_df[export_cols].copy()
-                        export_edited_df["Status"] = edited_df["Status"].map(strip_status_emoji)
-                        export_edited_df["Date of Inspection"] = pd.to_datetime(export_edited_df["Date of Inspection"], errors="coerce").dt.date
-                        st.session_state["_edited_xlsx_bytes"] = build_excel_export(export_edited_df, "Edited Records")
-                if st.session_state.get("_edited_xlsx_bytes"):
-                        st.download_button(
-                            label="⬇️ Download Edited Records (.xlsx)",
-                            data=st.session_state["_edited_xlsx_bytes"],
-                            file_name=f"edited_records_{pd.Timestamp.now().strftime('%Y%m%d_%H%M%S')}.xlsx",
-                            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                            use_container_width=True,
-                            key="dl_edited_xlsx",
-                        )
+                def _make_records_excel() -> bytes:
+                    export_edited_df = edited_df[export_cols].copy()
+                    if "Status" in export_edited_df.columns:
+                        export_edited_df["Status"] = export_edited_df["Status"].map(strip_status_emoji)
+                    if "Date of Inspection" in export_edited_df.columns:
+                        export_edited_df["Date of Inspection"] = pd.to_datetime(
+                            export_edited_df["Date of Inspection"], errors="coerce"
+                        ).dt.date
+                    return build_excel_export(export_edited_df, "Inspection Records")
+
+                st.download_button(
+                    label="📥 Download Records (Excel)",
+                    data=_make_records_excel if _supports_lazy_download() else _make_records_excel(),
+                    file_name=f"inspection_records_{pd.Timestamp.now().strftime('%Y%m%d_%H%M%S')}.xlsx",
+                    mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    use_container_width=True,
+                    key="dl_edited_xlsx",
+                )
 
                 # ---- Action Buttons ----
                 b1, b2 = st.columns(2)
@@ -1735,8 +1735,6 @@ elif active_tab == TAB_VIEW:
                     with st.spinner("🔄 Refreshing data from Google Sheets..."):
                         load_data.clear()
                         st.session_state.df = load_data().copy()
-                        st.session_state.pop("_filtered_xlsx_bytes", None)
-                        st.session_state.pop("_edited_xlsx_bytes", None)
                     st.success("✅ Data refreshed successfully!")
                     st.rerun()
 
@@ -2654,7 +2652,7 @@ with col2:
     whatsapp_url = "https://wa.me/919022507772?text=Hello%20Safety%20Department%2C%20I%20need%20assistance%20regarding%20S.A.R.A.L%20data."
     st.markdown(
         f"""
-        <div style="text-align: center;">
+        <div style="text-align: center;">build_excel_export(export_df: pd.DataFrame, sheet_name: str) ->
             <a href="{whatsapp_url}" target="_blank" rel="noopener noreferrer">
                 <button style="
                     background-color: #25D366; color: white; font-size: 17px; font-weight: bold;
