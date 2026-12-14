@@ -1561,40 +1561,40 @@ elif active_tab == TAB_VIEW:
             render_pie_breakdown(filtered, "Sub Head", "Sub Head Breakdown", caption)
 
        # ---- Direct 1-click Excel download (only button, below table) ----
-                export_cols = [c for c in valid_cols if c not in ["_original_sheet_index", "_sheet_row"]]
-                if "Status" in edited_df.columns and "Status" not in export_cols:
-                    export_cols = export_cols + ["Status"]
+            export_cols = [c for c in valid_cols if c not in ["_original_sheet_index", "_sheet_row"]]
+            if "Status" in edited_df.columns and "Status" not in export_cols:
+                export_cols = export_cols + ["Status"]
 
-                def _make_records_excel() -> bytes:
-                    export_edited_df = edited_df[export_cols].copy()
-                    if "Status" in export_edited_df.columns:
-                        export_edited_df["Status"] = export_edited_df["Status"].map(strip_status_emoji)
-                    if "Date of Inspection" in export_edited_df.columns:
-                        export_edited_df["Date of Inspection"] = pd.to_datetime(
-                            export_edited_df["Date of Inspection"], errors="coerce"
-                        ).dt.date
-                    return build_excel_export(export_edited_df, "Inspection Records")
+            def _make_records_excel() -> bytes:
+                export_edited_df = edited_df[export_cols].copy()
+                if "Status" in export_edited_df.columns:
+                    export_edited_df["Status"] = export_edited_df["Status"].map(strip_status_emoji)
+                if "Date of Inspection" in export_edited_df.columns:
+                    export_edited_df["Date of Inspection"] = pd.to_datetime(
+                        export_edited_df["Date of Inspection"], errors="coerce"
+                    ).dt.date
+                return build_excel_export(export_edited_df, "Inspection Records")
 
-                st.download_button(
-                    label="📥 Download Records (Excel)",
-                    data=_make_records_excel if _supports_lazy_download() else _make_records_excel(),
-                    file_name=f"inspection_records_{pd.Timestamp.now().strftime('%Y%m%d_%H%M%S')}.xlsx",
-                    mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-                    use_container_width=True,
-                    key="dl_edited_xlsx",
-                )
+            st.download_button(
+                label="📥 Download Records (Excel)",
+                data=_make_records_excel if _supports_lazy_download() else _make_records_excel(),
+                file_name=f"inspection_records_{pd.Timestamp.now().strftime('%Y%m%d_%H%M%S')}.xlsx",
+                mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                use_container_width=True,
+                key="dl_edited_xlsx",
+            )
 
-                # ---- Action Buttons ----
-                b1, b2 = st.columns(2)
-                submitted = b1.button("✅ Submit Feedback", use_container_width=True)
-                refresh_clicked = b2.button("🔄 Refresh Data", use_container_width=True)
+            # ---- Action Buttons ----
+            b1, b2 = st.columns(2)
+            submitted = b1.button("✅ Submit Feedback", use_container_width=True)
+            refresh_clicked = b2.button("🔄 Refresh Data", use_container_width=True)
 
-                if refresh_clicked:
-                    with st.spinner("🔄 Refreshing data from Google Sheets..."):
-                        load_data.clear()
-                        st.session_state.df = load_data().copy()
-                    st.success("✅ Data refreshed successfully!")
-                    st.rerun()
+            if refresh_clicked:
+                with st.spinner("🔄 Refreshing data from Google Sheets..."):
+                    load_data.clear()
+                    st.session_state.df = load_data().copy()
+                st.success("✅ Data refreshed successfully!")
+                st.rerun()
                 # ---- Global Search ----
                 st.markdown("#### 🔍 Search and Filter")
                 search_text = st.text_input("Search All Columns (case-insensitive)", "").strip().lower()
