@@ -1702,6 +1702,21 @@ elif active_tab == TAB_VIEW:
                     fit_columns_on_grid_load=True,
                     theme="streamlit",
                 )
+                grid_response = AgGrid(
+                    editable_df,
+                    gridOptions=grid_options,
+                    update_mode=GridUpdateMode.VALUE_CHANGED,
+                    height=500,
+                    allow_unsafe_jscode=True,
+                    fit_columns_on_grid_load=True,
+                    theme="streamlit",
+                )
+                edited_df = pd.DataFrame(grid_response["data"])
+
+                # ---- Direct 1-click Excel download (only button, below table) ----
+                export_cols = [c for c in valid_cols if c not in ["_original_sheet_index", "_sheet_row"]]
+                if "Status" in edited_df.columns and "Status" not in export_cols:
+                    export_cols = export_cols + ["Status"]
                # ---- Direct 1-click Excel download (only button, below table) ----
                 export_cols = [c for c in valid_cols if c not in ["_original_sheet_index", "_sheet_row"]]
                 if "Status" in edited_df.columns and "Status" not in export_cols:
