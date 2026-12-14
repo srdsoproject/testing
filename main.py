@@ -1693,15 +1693,7 @@ elif active_tab == TAB_VIEW:
 
                 st.markdown("#### 🚈 Inspection Details")
                 st.caption("Type your compliance in 'User Feedback/Remark' column. Use column headers to sort.")
-                grid_response = AgGrid(
-                    editable_df,
-                    gridOptions=grid_options,
-                    update_mode=GridUpdateMode.VALUE_CHANGED,
-                    height=500,
-                    allow_unsafe_jscode=True,
-                    fit_columns_on_grid_load=True,
-                    theme="streamlit",
-                )
+
                 grid_response = AgGrid(
                     editable_df,
                     gridOptions=grid_options,
